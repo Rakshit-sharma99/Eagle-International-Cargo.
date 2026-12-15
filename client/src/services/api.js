@@ -19,7 +19,7 @@ async function request(path, options = {}) {
   const body = await res.json().catch(() => null);
   if (!res.ok || !body?.success) {
     throw new ApiRequestError(
-      body?.error?.message || 'Something went wrong on our side. Try again shortly.',
+      body?.error?.message || 'Our tracking service is busy for a moment. Please try again.',
       body?.error?.code || 'UNKNOWN',
       res.status,
     );
@@ -27,11 +27,12 @@ async function request(path, options = {}) {
   return body.data;
 }
 
-export const trackShipment = (trackingNumber, carrier, signal) =>
+// No carrier is sent: the server detects it from the number.
+export const trackShipment = (trackingNumber, signal) =>
   request('/api/tracking/track', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ trackingNumber, ...(carrier && { carrier }) }),
+    body: JSON.stringify({ trackingNumber }),
     signal,
   });
 

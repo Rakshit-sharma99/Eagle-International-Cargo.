@@ -311,52 +311,36 @@ export function SpeedReadout({ className = '' }) {
   );
 }
 
-// Thin border light: an orange arc that circles slowly; on hover it glides to
-// wherever the pointer is around the shape. Pure CSS paint, no blur.
+// Thin border light: an orange arc that sits still until the pointer comes
+// near, then glides to wherever the pointer is around the shape. The frame loop
+// only runs while it is moving, so idle pages repaint nothing.
 export function RingLight({ className = '', children }) {
   const ref = useRef(null);
   useEffect(() => {
     const el = ref.current;
-    if (!el) return undefined;
-    const still = prefersReducedMotion();
+    if (!el || prefersReducedMotion()) return undefined;
     let angle = 0;
-    let target = null;
-    let visible = true;
+    let target = 0;
     let frame = 0;
-    const io = new IntersectionObserver(([e]) => {
-      visible = e.isIntersecting;
-    });
-    io.observe(el);
+    const tick = () => {
+      angle += (target - angle) * 0.16;
+      if (Math.abs(target - angle) < 0.3) angle = target;
+      el.style.setProperty('--ring-a', `${angle.toFixed(1)}deg`);
+      frame = angle === target ? 0 : requestAnimationFrame(tick);
+    };
     const onMove = (e) => {
       const r = el.getBoundingClientRect();
       const dx = (e.clientX - (r.left + r.width / 2)) / r.width;
       const dy = (e.clientY - (r.top + r.height / 2)) / r.height;
-      let a = (Math.atan2(dx, -dy) * 180) / Math.PI;
-      // take the short way round from the current angle
+      const a = (Math.atan2(dx, -dy) * 180) / Math.PI;
       const cur = ((angle % 360) + 360) % 360;
-      let d = a - cur;
-      d = ((d + 540) % 360) - 180;
-      target = angle + d;
-    };
-    const onLeave = () => {
-      target = null;
-    };
-    const tick = () => {
-      if (visible) {
-        if (target === null) angle += still ? 0 : 0.6;
-        else angle += (target - angle) * 0.14;
-        el.style.setProperty('--ring-a', `${angle.toFixed(1)}deg`);
-      }
-      frame = requestAnimationFrame(tick);
+      target = angle + ((((a - cur) + 540) % 360) - 180); // short way round
+      if (!frame) frame = requestAnimationFrame(tick);
     };
     el.addEventListener('pointermove', onMove);
-    el.addEventListener('pointerleave', onLeave);
-    frame = requestAnimationFrame(tick);
     return () => {
       cancelAnimationFrame(frame);
-      io.disconnect();
       el.removeEventListener('pointermove', onMove);
-      el.removeEventListener('pointerleave', onLeave);
     };
   }, []);
   return (

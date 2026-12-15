@@ -1,9 +1,9 @@
 import { config } from '../config/env.js';
 import { isDatabaseReady } from '../config/db.js';
-import { carriers, findCarrier, detectCarrier, publicCarrierInfo } from '../integrations/carriers.js';
+import { carriers, findCarrier, detectCarrier, publicCarrierInfo, rankByHint } from '../integrations/carriers.js';
 import { CarrierError } from '../integrations/CarrierError.js';
 import { TrackingSearch } from '../models/TrackingSearch.js';
-import { Errors } from '../utils/ApiError.js';
+import { ApiError, Errors } from '../utils/ApiError.js';
 import { logger, maskAwb } from '../utils/logger.js';
 import { toTrackingResult } from '../utils/normalize.js';
 import { getEntry, setEntry } from './cacheStore.js';
@@ -46,25 +46,18 @@ function present(entry, { cached, stale = false }) {
   return { ...entry.result, fetchedAt: entry.fetchedAt.toISOString(), cached, stale };
 }
 
-export async function trackShipment({ trackingNumber, carrier: requestedCarrier }) {
-  if (typeof trackingNumber !== 'string' && typeof trackingNumber !== 'number') throw Errors.invalidTrackingNumber();
-  if (requestedCarrier !== undefined && requestedCarrier !== '' && typeof requestedCarrier !== 'string') {
-    throw Errors.unknownCarrier();
-  }
-  const awb = normalizeTrackingNumber(trackingNumber);
-  if (!AWB_PATTERN.test(awb)) throw Errors.invalidTrackingNumber();
-  const carrier = resolveCarrier(awb, requestedCarrier || undefined);
+function externalResult(carrier, awb) {
+  logSearch(carrier.id, 'external');
+  return {
+    trackingNumber: awb,
+    carrier: publicCarrierInfo(carrier),
+    mode: 'external',
+    externalUrl: carrier.trackingPage(awb),
+  };
+}
 
-  if (carrier.mode === 'external') {
-    logSearch(carrier.id, 'external');
-    return {
-      trackingNumber: awb,
-      carrier: publicCarrierInfo(carrier),
-      mode: 'external',
-      externalUrl: carrier.trackingPage(awb),
-    };
-  }
-
+// Live lookup with one carrier. Throws SHIPMENT_NOT_FOUND / CARRIER_UNAVAILABLE.
+async function trackLive(carrier, awb) {
   const key = `${carrier.id}:${awb}`;
   const existing = await getEntry(key);
   if (existing && existing.freshUntil.getTime() > Date.now()) {
@@ -111,6 +104,61 @@ export async function trackShipment({ trackingNumber, carrier: requestedCarrier 
   });
   logSearch(carrier.id, 'found');
   return present(entry, { cached: false });
+}
+
+// Live carriers to ask when the customer doesn't say who shipped it: the
+// default carrier first, then any other live integration.
+const autoCarriers = () =>
+  carriers
+    .filter((c) => c.mode === 'live')
+    .sort((a, b) => Number(b.id === config.defaultCarrier) - Number(a.id === config.defaultCarrier));
+
+// No live carrier knows the number (or none answered): instead of an error,
+// hand back the couriers it could belong to, most likely first.
+function lookupResult(awb, checked, unavailable) {
+  const offline = checked.filter((c) => unavailable.includes(c.id) && c.trackingPage);
+  const others = carriers.filter((c) => c.mode !== 'live' && c.trackingPage);
+  const ranked = [...offline.map((c) => ({ c, likely: true })), ...rankByHint(awb, others)];
+  return {
+    trackingNumber: awb,
+    mode: 'lookup',
+    reason: unavailable.length ? 'unavailable' : 'not_found',
+    checked: checked.map(publicCarrierInfo),
+    candidates: ranked.map(({ c, likely }) => ({ ...publicCarrierInfo(c), url: c.trackingPage(awb), likely })),
+  };
+}
+
+export async function trackShipment({ trackingNumber, carrier: requestedCarrier }) {
+  if (typeof trackingNumber !== 'string' && typeof trackingNumber !== 'number') throw Errors.invalidTrackingNumber();
+  if (requestedCarrier !== undefined && requestedCarrier !== '' && typeof requestedCarrier !== 'string') {
+    throw Errors.unknownCarrier();
+  }
+  const awb = normalizeTrackingNumber(trackingNumber);
+  if (!AWB_PATTERN.test(awb)) throw Errors.invalidTrackingNumber();
+
+  // Explicit carrier (API callers): behave strictly, errors included.
+  if (requestedCarrier) {
+    const carrier = resolveCarrier(awb, requestedCarrier);
+    return carrier.mode === 'external' ? externalResult(carrier, awb) : trackLive(carrier, awb);
+  }
+
+  // Automatic: a format unique to one carrier wins outright…
+  const detected = detectCarrier(awb);
+  if (detected) return detected.mode === 'external' ? externalResult(detected, awb) : trackLive(detected, awb);
+
+  // …otherwise ask every live carrier, then fall back to likely couriers.
+  const checked = autoCarriers();
+  const unavailable = [];
+  for (const carrier of checked) {
+    try {
+      return await trackLive(carrier, awb);
+    } catch (err) {
+      if (!(err instanceof ApiError)) throw err;
+      if (err.code === 'CARRIER_UNAVAILABLE') unavailable.push(carrier.id);
+      else if (err.code !== 'SHIPMENT_NOT_FOUND') throw err;
+    }
+  }
+  return lookupResult(awb, checked, unavailable);
 }
 
 export const listCarriers = () => carriers.map(publicCarrierInfo);

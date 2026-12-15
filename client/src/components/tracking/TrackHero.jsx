@@ -1,21 +1,19 @@
 import { Reveal, SplitText } from '../../motion/Motion.jsx';
-import { useCarriers } from '../../hooks/useCarriers.js';
 import TrackingSearch from './TrackingSearch.jsx';
+import ShipmentSnapshot from './ShipmentSnapshot.jsx';
 import { RingLight } from '../../motion/Motion.jsx';
 
 const previewSteps = ['Booked', 'At hub', 'In transit', 'Out for delivery', 'Delivered'];
 
 // The tracking block used on the home page (right after the hero) and on /track.
-export default function TrackHero({ id, initialAwb = '', initialCarrier = '', autoFocus = false, headingLevel = 'h2', compact = false, overlap = false }) {
-  const carriers = useCarriers();
+// compact = the /track page: the right column shows the live carrier detection.
+export default function TrackHero({ id, initialAwb = '', autoFocus = false, headingLevel = 'h2', compact = false, overlap = false, status = 'idle', data = null }) {
   const H = headingLevel;
-  const live = carriers.filter((c) => c.mode === 'live');
-  const linked = carriers.filter((c) => c.mode !== 'live');
 
   return (
     <section id={id} className={`relative overflow-hidden scroll-mt-0 ${overlap ? 'track-rise z-30 -mt-[100svh]' : 'bg-white'}`} aria-labelledby={`${id || 'track'}-title`}>
       <div className="track-grid pointer-events-none absolute inset-0" aria-hidden="true" />
-      <div className={`relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-[6vw] ${compact ? 'pt-28 pb-10' : overlap ? 'pt-[42svh] pb-24 sm:pb-32' : 'pt-[12svh] pb-24 sm:pb-32'}`}>
+      <div className={`relative mx-auto max-w-[1440px] px-5 sm:px-8 lg:px-[6vw] ${compact ? 'pt-28 pb-12 lg:pt-32 lg:pb-16' : overlap ? 'pt-[42svh] pb-24 sm:pb-32' : 'pt-[12svh] pb-24 sm:pb-32'}`}>
         <div className="grid gap-14 lg:grid-cols-[1.25fr_1fr] lg:gap-20 lg:items-center">
           <div className="min-w-0">
             <Reveal>
@@ -33,31 +31,27 @@ export default function TrackHero({ id, initialAwb = '', initialCarrier = '', au
             </H>
             <Reveal delay={0.15}>
               <p className="mt-6 max-w-lg text-muted text-lg leading-relaxed">
-                Enter the AWB number from your receipt to see every stop.
+                Enter the AWB number from your receipt. We work out the courier and show every stop.
               </p>
             </Reveal>
             <Reveal delay={0.25} className="mt-10 max-w-2xl">
-              <TrackingSearch size="hero" initialAwb={initialAwb} initialCarrier={initialCarrier} autoFocus={autoFocus} />
+              <TrackingSearch size="hero" initialAwb={initialAwb} autoFocus={autoFocus} />
             </Reveal>
-            {carriers.length > 0 && (
-              <Reveal delay={0.35} className="mt-10 grid gap-4 sm:grid-cols-2 max-w-2xl border-t border-line pt-6">
-                {live.length > 0 && (
-                  <div>
-                    <p className="label text-muted">Live on this site</p>
-                    <p className="mt-1.5 font-semibold">{live.map((c) => c.name).join(', ')}</p>
-                  </div>
-                )}
-                {linked.length > 0 && (
-                  <div>
-                    <p className="label text-muted">Link to official tracking</p>
-                    <p className="mt-1.5 text-sm text-muted leading-relaxed">{linked.map((c) => c.name).join(', ')}</p>
-                  </div>
-                )}
-              </Reveal>
-            )}
+            <Reveal delay={0.35} className="mt-8 flex max-w-2xl flex-wrap gap-x-6 gap-y-2 text-sm text-muted">
+              {['No courier to choose', 'Live status in seconds', 'Your details stay private'].map((t) => (
+                <span key={t} className="flex items-center gap-2">
+                  <svg viewBox="0 0 24 24" className="h-4 w-4 text-eagle" fill="none" stroke="currentColor" strokeWidth="2.4" aria-hidden="true"><path d="m5 12 5 5 9-10" /></svg>
+                  {t}
+                </span>
+              ))}
+            </Reveal>
           </div>
 
-          {!compact && (
+          {compact ? (
+            <Reveal delay={0.2}>
+              <ShipmentSnapshot status={status} data={data} awb={initialAwb} />
+            </Reveal>
+          ) : (
             <Reveal delay={0.2} className="hidden md:block">
               <TrackPreview />
             </Reveal>

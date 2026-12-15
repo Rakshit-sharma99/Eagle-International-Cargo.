@@ -74,8 +74,18 @@ test('tracks 44872002 end to end with the exact form submission M5C expects', as
   assert.equal(data.progress.find((s) => s.state === 'current').label, 'At Hub');
 });
 
-test('unknown AWB returns 404 SHIPMENT_NOT_FOUND', async () => {
-  const res = await fetch(`${base}/tracking/99999999`);
+test('unknown AWB with M5C named explicitly returns 404 SHIPMENT_NOT_FOUND', async () => {
+  const res = await fetch(`${base}/tracking/99999999?carrier=m5c`);
   assert.equal(res.status, 404);
   assert.equal((await res.json()).error.code, 'SHIPMENT_NOT_FOUND');
+});
+
+test('unknown AWB in auto mode returns other likely couriers instead of an error', async () => {
+  const res = await fetch(`${base}/tracking/99999998`);
+  assert.equal(res.status, 200);
+  const { data } = await res.json();
+  assert.equal(data.mode, 'lookup');
+  assert.equal(data.reason, 'not_found');
+  assert.deepEqual(data.checked.map((c) => c.id), ['m5c']);
+  assert.ok(data.candidates.length >= 5);
 });

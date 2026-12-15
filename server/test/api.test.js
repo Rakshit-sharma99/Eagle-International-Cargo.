@@ -16,6 +16,7 @@ carriers.push({
   name: 'Mock Carrier',
   website: 'https://example.com',
   mode: 'live',
+  trackingPage: () => 'https://example.com/track',
   track: async (awb) => {
     calls += 1;
     if (behaviour === 'down') throw new CarrierError('TIMEOUT', 'mock timeout');
@@ -105,6 +106,51 @@ test('UPS numbers are detected and sent to the official site', async () => {
   assert.equal(data.mode, 'external');
   assert.match(data.externalUrl, /^https:\/\/www\.ups\.com\/track\?tracknum=1Z999AA10123456784$/);
 });
+
+// Auto mode (no carrier sent) with only the mock as live carrier, so no real network.
+async function withOnlyMock(fn) {
+  const i = carriers.findIndex((c) => c.id === 'm5c');
+  const [m5c] = carriers.splice(i, 1);
+  try {
+    await fn();
+  } finally {
+    carriers.splice(i, 0, m5c);
+  }
+}
+
+test('auto mode finds the shipment without a carrier being chosen', () =>
+  withOnlyMock(async () => {
+    const res = await post({ trackingNumber: 'AUTO1234' });
+    assert.equal(res.status, 200);
+    const { data } = await res.json();
+    assert.equal(data.mode, 'live');
+    assert.equal(data.carrier.id, 'mock');
+  }));
+
+test('auto mode: not found returns likely couriers, not an error', () =>
+  withOnlyMock(async () => {
+    behaviour = 'missing';
+    const res = await post({ trackingNumber: '1234567890' });
+    assert.equal(res.status, 200);
+    const { data } = await res.json();
+    assert.equal(data.mode, 'lookup');
+    assert.equal(data.reason, 'not_found');
+    assert.equal(data.candidates[0].id, 'dhl'); // 10 digits -> DHL hint ranked first
+    assert.equal(data.candidates[0].likely, true);
+    assert.ok(data.candidates.every((c) => c.url.startsWith('https://')));
+  }));
+
+test('auto mode: carrier down returns a lookup with the carrier site, not a 5xx', () =>
+  withOnlyMock(async () => {
+    behaviour = 'down';
+    const res = await post({ trackingNumber: 'D12345678' });
+    assert.equal(res.status, 200);
+    const { data } = await res.json();
+    assert.equal(data.mode, 'lookup');
+    assert.equal(data.reason, 'unavailable');
+    assert.equal(data.candidates[0].id, 'mock');
+    assert.equal(data.candidates[1].id, 'dtdc'); // letter + 8 digits -> DTDC hint next
+  }));
 
 test('malformed JSON is a 400, unknown route is a 404', async () => {
   const bad = await fetch(`${base}/tracking/track`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{bad' });

@@ -7,6 +7,8 @@ import { Magnetic, SpeedReadout } from '../../motion/Motion.jsx';
 const links = [
   { to: '/track', label: 'Track' },
   { to: '/about', label: 'About us' },
+  { to: '/vision-mission', label: 'Vision' },
+  { to: '/contact', label: 'Contact' },
 ];
 
 const menuLinks = [
@@ -56,7 +58,8 @@ export default function Header() {
   }, [home]);
 
   const shown = pastHero || open;
-  const linkClass = ({ isActive }) => `nav-link label rounded-full px-4 py-2.5 ${isActive ? 'bg-white/15 text-white' : 'text-white/80 hover:text-white'}`;
+  const linkClass = ({ isActive }) =>
+    `nav-link rounded-full px-3.5 py-2 text-[0.95rem] font-medium ${isActive ? 'bg-white/15 text-white' : 'text-white/80 hover:text-white'}`;
 
   return (
     <>
@@ -66,14 +69,15 @@ export default function Header() {
         }`}
         aria-hidden={!shown}
       >
-        <div className="glass-nav mx-auto flex h-14 max-w-[1100px] items-center justify-between gap-3 rounded-full pl-5 pr-1.5 text-white">
-          <Link to="/" className="flex items-center gap-2.5 min-w-0" aria-label={`${site.name} home`} tabIndex={shown ? 0 : -1}>
-            <EagleMark className="h-5 w-5 shrink-0 text-[#ff7a1a]" />
-            <span className="display text-[0.95rem] tracking-normal">Eagle</span>
-            <span className="label hidden xl:inline text-white/50">International &amp; Cargo</span>
+        <div className="glass-nav mx-auto flex h-[3.75rem] max-w-[900px] items-center gap-3 rounded-full pl-6 pr-2 text-white">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5" aria-label={`${site.name} home`} tabIndex={shown ? 0 : -1}>
+            <EagleMark className="h-6 w-6 shrink-0 text-white" />
+            <span className="text-[1.15rem] font-bold tracking-tight">Eagle</span>
           </Link>
 
-          <nav aria-label="Main" className="hidden md:flex items-center gap-1">
+          <span className="mx-3 hidden h-7 w-px bg-white/25 md:block" aria-hidden="true" />
+
+          <nav aria-label="Main" className="hidden md:flex items-center gap-0.5">
             {links.map((l) => (
               <NavLink key={l.to} to={l.to} className={linkClass} tabIndex={shown ? 0 : -1}>
                 {l.label}
@@ -81,14 +85,14 @@ export default function Header() {
             ))}
           </nav>
 
-          <div className="flex items-center gap-1.5">
+          <div className="ml-auto flex items-center gap-1.5">
             <Magnetic strength={0.2}>
               <Link
-                to="/contact"
+                to="/track"
                 tabIndex={shown ? 0 : -1}
-                className="label hidden md:inline-flex items-center gap-2 rounded-full bg-[#ff7a1a] px-5 py-3 text-white hover:bg-white hover:text-black transition-colors"
+                className="nav-cta hidden md:inline-flex items-center rounded-full bg-white px-6 py-3 text-[0.95rem] font-bold text-[#14323a] transition-colors hover:bg-[#ff7a1a] hover:text-white"
               >
-                Contact us
+                Track shipment
               </Link>
             </Magnetic>
             <button
