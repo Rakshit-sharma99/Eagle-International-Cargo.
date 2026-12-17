@@ -5,7 +5,8 @@ import { useEffect, useRef } from 'react';
 // Drive it with apiRef.current.set(t) where t goes 0..1 across the flyover.
 //
 // Model: "Aeroplane" by dhiren-sah (https://sketchfab.com/dhiren-sah), CC BY 4.0,
-// compressed for the web (meshopt geometry, WebP textures). Credited in the footer.
+// compressed for the web (meshopt geometry, WebP textures). Credited in the footer of
+// the home page (the only page that shows it) while the CC BY licence applies.
 export const PLANE_CREDIT = {
   title: 'Aeroplane',
   author: 'dhiren-sah',

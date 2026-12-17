@@ -236,51 +236,6 @@ export function Magnetic({ children, strength = 0.35, className = '' }) {
   );
 }
 
-// A ring that trails the mouse and grows over links and buttons (desktop only).
-export function Cursor() {
-  const ring = useRef(null);
-  const dot = useRef(null);
-  useEffect(() => {
-    if (!window.matchMedia('(pointer: fine)').matches || prefersReducedMotion()) return undefined;
-    let x = -100;
-    let y = -100;
-    let rx = -100;
-    let ry = -100;
-    let frame = 0;
-    const onMove = (e) => {
-      x = e.clientX;
-      y = e.clientY;
-      if (dot.current) dot.current.style.transform = `translate3d(${x}px,${y}px,0)`;
-    };
-    const onOver = (e) => {
-      const hot = e.target.closest?.('a,button,input,select,textarea,label,[data-cursor]');
-      ring.current?.classList.toggle('is-hot', Boolean(hot));
-    };
-    const tick = () => {
-      rx += (x - rx) * 0.16;
-      ry += (y - ry) * 0.16;
-      if (ring.current) ring.current.style.transform = `translate3d(${rx}px,${ry}px,0)`;
-      frame = requestAnimationFrame(tick);
-    };
-    window.addEventListener('pointermove', onMove, { passive: true });
-    document.addEventListener('pointerover', onOver);
-    frame = requestAnimationFrame(tick);
-    document.documentElement.classList.add('has-cursor');
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener('pointermove', onMove);
-      document.removeEventListener('pointerover', onOver);
-      document.documentElement.classList.remove('has-cursor');
-    };
-  }, []);
-  return (
-    <div className="cursor-layer" aria-hidden="true">
-      <div ref={ring} className="cursor-ring" />
-      <div ref={dot} className="cursor-dot" />
-    </div>
-  );
-}
-
 // Small speedometer that reads Lenis's scroll velocity.
 export function SpeedReadout({ className = '' }) {
   const ref = useRef(null);

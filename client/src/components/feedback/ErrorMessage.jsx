@@ -1,3 +1,4 @@
+import { Link } from 'react-router-dom';
 import { hasContact, site } from '../../config/site.js';
 
 const TITLES = {
@@ -27,9 +28,9 @@ export default function ErrorMessage({ error, onRetry }) {
           </button>
         )}
         {hasContact && (
-          <a href="/#contact" className="font-semibold text-eagle underline underline-offset-4 hover:text-ink">
+          <Link to="/contact" className="font-semibold text-eagle underline underline-offset-4 hover:text-ink">
             Contact {site.name}
-          </a>
+          </Link>
         )}
       </div>
     </div>

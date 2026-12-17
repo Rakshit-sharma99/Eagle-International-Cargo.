@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { useLocation } from 'react-router-dom';
 import Header from './Header.jsx';
 import Footer from './Footer.jsx';
-import { Cursor } from '../../motion/Motion.jsx';
 
 export default function Layout({ children }) {
   const { pathname } = useLocation();
@@ -25,7 +24,6 @@ export default function Layout({ children }) {
         {children}
       </main>
       <Footer />
-      <Cursor />
     </div>
   );
 }

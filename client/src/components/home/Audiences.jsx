@@ -16,7 +16,7 @@ export function Audiences() {
   );
 }
 
-const groups = [
+export const groups = [
   { icon: 'family', title: 'Individuals & families', text: 'Sending personal parcels.' },
   { icon: 'cap', title: 'Students', text: 'Documents and packages going overseas.' },
   { icon: 'shop', title: 'Small & medium businesses', text: 'Everyday shipping for growing teams.' },
@@ -96,9 +96,9 @@ export function Commitment() {
             </Magnetic>
             {hasContact && (
               <Magnetic>
-                <a href="#contact" className="inline-flex items-center rounded-full border border-white/30 px-7 py-4 font-bold hover:border-white transition-colors">
+                <Link to="/contact" className="inline-flex items-center rounded-full border border-white/30 px-7 py-4 font-bold hover:border-white transition-colors">
                   Contact us
-                </a>
+                </Link>
               </Magnetic>
             )}
           </Reveal>
